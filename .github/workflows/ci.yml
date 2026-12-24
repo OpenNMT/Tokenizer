@@ -6,6 +6,10 @@ on:
     tags: [v*]
   pull_request:
     branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   # ------------------------------------------------------------
@@ -17,10 +21,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-24.04, macos-latest]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
 
@@ -56,9 +60,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
@@ -83,79 +87,71 @@ jobs:
   # Build Python wheels
   # ------------------------------------------------------------
   build-python-wheels:
-    name: Wheels – ${{ matrix.os }} / ${{ matrix.arch }}
+    name: Wheels - ${{ matrix.os }} / ${{ matrix.arch }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        # Every wheel is built and tested on its native architecture.
         include:
-          # Linux
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             arch: x86_64
-          - os: ubuntu-latest
+          - os: ubuntu-24.04-arm
             arch: aarch64
-
-          # macOS
-          - os: macos-latest
+          - os: macos-15-intel
             arch: x86_64
-          - os: macos-latest
+          - os: macos-15
             arch: arm64
-
-          # Windows
-          - os: windows-2019
+          - os: windows-2022
             arch: AMD64
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
 
-      - name: Enable QEMU (Linux ARM)
-        if: matrix.arch == 'aarch64'
-        uses: docker/setup-qemu-action@v3
-
       - name: Build wheels
-        uses: pypa/cibuildwheel@v2.23.3
+        uses: pypa/cibuildwheel@v4.4.0
         with:
           package-dir: bindings/python
           output-dir: wheelhouse
 
         env:
           # ---- Build selection ----
-          # Linux/Windows: Python 3.10, 3.11, 3.12
-          # macOS: Python 3.10, 3.11 only (skip 3.12)
-          CIBW_BUILD: "cp310-* cp311-* cp312-*"
-          CIBW_SKIP: "pp* *-musllinux_* cp312-macosx*"
+          # Free-threaded builds (cp3XXt) are not matched by these patterns.
+          CIBW_BUILD: "cp310-* cp311-* cp312-* cp313-* cp314-* cp315-*"
+          CIBW_SKIP: "*-musllinux_*"
           CIBW_ARCHS: ${{ matrix.arch }}
 
-          # ---- Dependencies ----
-          CIBW_BEFORE_BUILD: pip install pybind11==2.10.1
-
           # ---- Linux ----
-          CIBW_BEFORE_ALL_LINUX: bindings/python/tools/prepare_build_environment_linux.sh
-          CIBW_ENVIRONMENT_LINUX: |
+          CIBW_BEFORE_ALL_LINUX: bash bindings/python/tools/prepare_build_environment_linux.sh
+          CIBW_ENVIRONMENT_LINUX: >-
             TOKENIZER_ROOT=/project/build/install
             ICU_ROOT=/project/icu
+            LD_LIBRARY_PATH=/project/build/install/lib64:/project/build/install/lib
 
           # ---- macOS ----
-          CIBW_BEFORE_ALL_MACOS: bindings/python/tools/prepare_build_environment_macos.sh
-          CIBW_ENVIRONMENT_MACOS: TOKENIZER_ROOT=${GITHUB_WORKSPACE}/build/install
-          CIBW_REPAIR_WHEEL_COMMAND_MACOS: ""
+          CIBW_BEFORE_ALL_MACOS: bash bindings/python/tools/prepare_build_environment_macos.sh
+          CIBW_ENVIRONMENT_MACOS: >-
+            TOKENIZER_ROOT=${GITHUB_WORKSPACE}/build/install
+            MACOSX_DEPLOYMENT_TARGET=11.0
 
           # ---- Windows ----
           CIBW_BEFORE_ALL_WINDOWS: bash bindings/python/tools/prepare_build_environment_windows.sh
           CIBW_ENVIRONMENT_WINDOWS: TOKENIZER_ROOT=${GITHUB_WORKSPACE}/build/install
+          # The DLLs are already copied into the package by the script above.
+          CIBW_REPAIR_WHEEL_COMMAND_WINDOWS: ""
 
           # ---- Tests ----
           CIBW_TEST_COMMAND: pytest {project}/bindings/python/test/test.py
           CIBW_TEST_REQUIRES: pytest
-          CIBW_TEST_SKIP: "*-macosx*"
 
       - name: Upload wheels
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: python-wheels-${{ matrix.os }}-${{ matrix.arch }}
-          path: wheelhouse
+          path: wheelhouse/*.whl
+          if-no-files-found: error
 
 
   # ------------------------------------------------------------
@@ -163,19 +159,16 @@ jobs:
   # ------------------------------------------------------------
   publish-python-wheels:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-    needs: [build-and-test-cpp, build-python-wheels]
+    needs: [build-and-test-cpp, check-python-style, build-python-wheels]
     runs-on: ubuntu-latest
 
     steps:
       - name: Download wheels
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
-          path: artifacts
-
-      - name: Collect wheels
-        run: |
-          mkdir dist
-          find artifacts -name "*.whl" -exec cp {} dist/ \;
+          pattern: python-wheels-*
+          merge-multiple: true
+          path: dist
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1

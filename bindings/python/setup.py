@@ -38,14 +38,17 @@ def _maybe_add_library_root(lib_name, header_only=False):
     return None
 
 
-_maybe_add_library_root("TOKENIZER")
+tokenizer_lib_dir = _maybe_add_library_root("TOKENIZER")
 
 cflags = ["-std=c++17", "-fvisibility=hidden"]
 ldflags = []
 package_data = {}
 
 if sys.platform == "darwin":
-    cflags.append("-mmacosx-version-min=10.14")
+    # The deployment target comes from MACOSX_DEPLOYMENT_TARGET.
+    if tokenizer_lib_dir is not None:
+        # Lets delocate find and bundle libOpenNMTTokenizer.dylib.
+        ldflags.append(f"-Wl,-rpath,{tokenizer_lib_dir}")
     ldflags.append("-Wl,-rpath,/usr/local/lib")
 elif sys.platform == "win32":
     cflags = ["/std:c++17", "/d2FH4-"]
@@ -77,12 +80,14 @@ setup(
         "Development Status :: 5 - Production/Stable",
         "Intended Audience :: Developers",
         "Intended Audience :: Science/Research",
-        "License :: OSI Approved :: MIT License",
         "Programming Language :: Python :: 3",
         "Programming Language :: Python :: 3 :: Only",
         "Programming Language :: Python :: 3.10",
         "Programming Language :: Python :: 3.11",
         "Programming Language :: Python :: 3.12",
+        "Programming Language :: Python :: 3.13",
+        "Programming Language :: Python :: 3.14",
+        "Programming Language :: Python :: 3.15",
         "Topic :: Text Processing :: Linguistic",
         "Topic :: Software Development :: Libraries :: Python Modules",
     ],
@@ -94,7 +99,5 @@ setup(
     packages=find_packages(),
     package_data=package_data,
     python_requires=">=3.10",
-    setup_requires=["pytest-runner"],
-    tests_require=["pytest"],
     ext_modules=[tokenizer_module],
 )
