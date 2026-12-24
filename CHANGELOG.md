@@ -23,8 +23,12 @@ The project follows [semantic versioning 2.0.0](https://semver.org/). The API co
 ## [Unreleased]
 
 ### New features
+## [v1.39.0](https://github.com/OpenNMT/Tokenizer/releases/tag/v1.39.0) (2026-12-24)
 
 ### Fixes and improvements
+
+* add python 3.13 3.14 3.15
+* fix MacOS wheels
 
 ## [v1.38.0](https://github.com/OpenNMT/Tokenizer/releases/tag/v1.38.0) (2025-12-30)
 
