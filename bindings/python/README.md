@@ -11,7 +11,7 @@ pip install pyonmttok
 **Requirements:**
 
 * OS: Linux, macOS, Windows
-* Python version: >= 3.6
+* Python version: >= 3.10
 * pip version: >= 19.3
 
 **Table of contents**

@@ -1,8 +1,7 @@
 [build-system]
 requires = [
-  "setuptools>=61",
-  "wheel",
-  "pybind11>=2.10.4"
+  "setuptools>=77",
+  "pybind11>=3.1,<4"
 ]
 build-backend = "setuptools.build_meta"
 [tool.isort]
