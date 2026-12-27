@@ -129,7 +129,8 @@ namespace onmt
       icu::Locale locale(lang.c_str());
       auto utoken = icu::UnicodeString::fromUTF8(token);
       if (casing == Casing::Capitalized)
-        utoken.toTitle(nullptr, locale, U_TITLECASE_WHOLE_STRING);
+        utoken.toTitle(nullptr, locale,
+                       U_TITLECASE_WHOLE_STRING | U_TITLECASE_ADJUST_TO_CASED);
       else
         utoken.toUpper(locale);
       utoken.toUTF8String(new_token);
@@ -141,10 +142,14 @@ namespace onmt
 
     new_token.reserve(token.size());
 
+    bool capitalize = casing == Casing::Capitalized;
     for (const auto& c : unicode::get_characters_info(token))
     {
-      if (new_token.empty() || casing == Casing::Uppercase)
+      if (casing == Casing::Uppercase || (capitalize && c.case_type != unicode::CaseType::None))
+      {
         new_token.append(unicode::cp_to_utf8(unicode::get_upper(c.value)));
+        capitalize = false;
+      }
       else
         new_token.append(c.data, c.length);
     }
