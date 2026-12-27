@@ -561,6 +561,38 @@ TEST(TokenizerTest, CaseFeatureWithJoinerNew) {
   test_tok(options, "a-b.", "a￨L ￭￨N -￨N ￭￨N b￨L ￭￨N .￨N");
 }
 
+TEST(TokenizerTest, CaseFeatureWithLeadingNonletters) {
+  Tokenizer::Options options;
+  options.mode = Tokenizer::Mode::None;
+  options.case_feature = true;
+  for (const auto* lang : {"", "en"}) {
+    options.lang = lang;
+    test_tok_and_detok(options, "Hello", "hello￨C");
+    test_tok_and_detok(options, "(Hello", "(hello￨C");
+    test_tok_and_detok(options, "\"École", "\"école￨C");
+    test_tok_and_detok(options, "（Привет", "（привет￨C");
+    test_tok_and_detok(options, "123Hello", "123hello￨C");
+    test_tok_and_detok(options, "123HELLO", "123hello￨U");
+    test_tok_and_detok(options, "123hello", "123hello￨L");
+    test_tok_and_detok(options, "123你好", "123你好￨N");
+    test_tok_and_detok(options, "123_()", "123_()￨N");
+  }
+}
+
+TEST(TokenizerTest, CaseFeatureWithLeadingNumbers) {
+  Tokenizer::Options options;
+  options.case_feature = true;
+  for (const auto mode : {Tokenizer::Mode::Conservative, Tokenizer::Mode::Space}) {
+    options.mode = mode;
+    for (const auto* lang : {"", "en"}) {
+      options.lang = lang;
+      test_tok_and_detok(options, "123Hello", "123hello￨C");
+      test_tok_and_detok(options, "123École", "123école￨C");
+      test_tok_and_detok(options, "123Привет", "123привет￨C");
+    }
+  }
+}
+
 TEST(TokenizerTest, CaseFeatureWithSpacerNew) {
   Tokenizer::Options options;
   options.case_feature = true;
