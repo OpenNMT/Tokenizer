@@ -71,6 +71,12 @@ namespace onmt
       _default_id = id;
     }
 
+    // Preserve the automatic default (max size_t) when serializing the vocabulary.
+    size_t get_raw_default_id() const
+    {
+      return _default_id;
+    }
+
     size_t get_default_id() const
     {
       if (_default_id < std::numeric_limits<size_t>::max())

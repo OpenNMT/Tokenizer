@@ -810,7 +810,7 @@ PYBIND11_MODULE(_ext, m)
                /*version=*/1,
                vocab.ids_to_tokens(),
                vocab.counters(),
-               vocab.get_default_id());
+               vocab.get_raw_default_id());
            },
            [](py::tuple t) {
              if (t.size() != 4 || t[0].cast<unsigned int>() != 1)

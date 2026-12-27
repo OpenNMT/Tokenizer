@@ -685,3 +685,26 @@ def test_vocab_pickle():
     assert vocab_clone.ids_to_tokens == ["z", "a", "b", "c"]
     assert vocab_clone.default_id == 0
     assert vocab_clone.counters == [_MAX_COUNTER, 3, 1, 2]
+
+
+@pytest.mark.parametrize("default_id,expected", [(None, 3), (2, 2)])
+def test_vocab_pickle_default_id_after_add(default_id, expected):
+    vocab = pyonmttok.build_vocab_from_tokens(["a", "b"])
+    if default_id is not None:
+        vocab.default_id = default_id
+
+    restored = pickle.loads(pickle.dumps(vocab))
+    restored.add_token("c")
+    assert restored.default_id == expected
+    assert restored.lookup_token("oov") == expected
+
+
+def test_vocab_pickle_default_id_after_resize():
+    vocab = pyonmttok.Vocab()
+    vocab.add_token("a")
+    vocab.add_token("<unk>", count=2)
+
+    restored = pickle.loads(pickle.dumps(vocab))
+    restored.resize(maximum_size=1)
+    assert restored.ids_to_tokens == ["<unk>"]
+    assert restored.lookup_token("oov") == 0
