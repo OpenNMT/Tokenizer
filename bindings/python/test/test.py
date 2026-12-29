@@ -431,6 +431,17 @@ def test_token_api():
     assert tokenizer.detokenize(tokens) == "toto WORLD !"
 
 
+def test_token_api_without_case_options():
+    tokenizer = pyonmttok.Tokenizer("conservative", joiner_annotate=True)
+
+    text = "My iPhone costs 5 USD."
+    tokens = tokenizer.tokenize(text, as_token_objects=True)
+    assert tokens[1].surface == "iPhone"
+    # The casing is only set for tokens that were lowercased.
+    assert all(token.casing == pyonmttok.Casing.NONE for token in tokens)
+    assert tokenizer.detokenize(tokens) == text
+
+
 def test_token_api_with_subword():
     tokenizer = pyonmttok.Tokenizer(
         "conservative",
