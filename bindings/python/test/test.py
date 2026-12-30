@@ -642,6 +642,15 @@ def test_vocab_from_file(tmpdir):
     assert vocab.ids_to_tokens == ["Hello", "World", "￭!"]
 
 
+def test_vocab_from_file_crlf(tmp_path):
+    path = tmp_path / "tokens.txt"
+    path.write_bytes(b"one two\r\n\r\none two\none two")
+    vocab = pyonmttok.Vocab()
+    vocab.add_from_file(str(path))
+    assert vocab.ids_to_tokens == ["one", "two"]
+    assert vocab.counters == [3, 3]
+
+
 def test_vocab_build_helpers():
     tokenizer = pyonmttok.Tokenizer("aggressive", joiner_annotate=True)
     lines = ["Hello World!", "Hello all."]
