@@ -55,7 +55,11 @@ namespace onmt
   {
     std::string line;
     while (std::getline(is, line))
+    {
+      if (!line.empty() && line.back() == '\r')
+        line.pop_back();
       add_from_text(line, tokenizer);
+    }
   }
 
   void Vocab::resize(size_t maximum_size, size_t minimum_frequency)
