@@ -528,6 +528,12 @@ namespace onmt
           std::tie(token.surface, token.casing) = lowercase_token(token.surface, _options.lang);
       }
     }
+    else
+    {
+      // The surface keeps its case, so there is no casing to restore.
+      for (auto& token : annotated_tokens)
+        token.casing = Casing::None;
+    }
 
     if (_subword_encoder)
       annotated_tokens = _subword_encoder->encode_and_annotate(annotated_tokens, training);
